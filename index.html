@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Atmos — Weather</title>
+    <script>
+      // Apply persisted theme before first paint to avoid a flash.
+      document.documentElement.dataset.theme =
+        localStorage.getItem("atmos-theme") || "dark";
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="#" aria-label="Atmos home">
+          <svg
+            class="brand-mark"
+            viewBox="0 0 32 32"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M7 20a5 5 0 0 1-.6-9.96A6.5 6.5 0 0 1 18.4 8.3 5.5 5.5 0 0 1 25 13.6 4.5 4.5 0 0 1 24.5 22H7Z"
+            />
+            <path d="M9 25h12" opacity=".55" />
+          </svg>
+          <span class="brand-name">Atmos</span>
+        </a>
+
+        <form id="search-form" class="search" role="search" autocomplete="off">
+          <div class="search-field">
+            <svg
+              class="icon icon--field"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              id="city-input"
+              type="text"
+              placeholder="Search a city"
+              aria-label="Search a city"
+            />
+          </div>
+          <button
+            type="submit"
+            class="btn btn--ghost search-btn"
+            aria-label="Search"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+          </button>
+          <ul id="search-suggestions" class="suggestions" hidden></ul>
+        </form>
+
+        <div class="header-actions">
+          <div class="unit-toggle" role="group" aria-label="Temperature unit">
+            <button
+              type="button"
+              data-unit="c"
+              class="is-active"
+              aria-pressed="true"
+            >
+              &deg;C
+            </button>
+            <button type="button" data-unit="f" aria-pressed="false">
+              &deg;F
+            </button>
+          </div>
+          <button
+            id="theme-toggle"
+            class="icon-btn"
+            type="button"
+            aria-label="Toggle color theme"
+          >
+            <svg
+              class="icon icon--sun"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2" />
+              <path d="M12 20v2" />
+              <path d="m4.93 4.93 1.41 1.41" />
+              <path d="m17.66 17.66 1.41 1.41" />
+              <path d="M2 12h2" />
+              <path d="M20 12h2" />
+              <path d="m6.34 19.06-1.41 1.41" />
+              <path d="m19.06 6.34-1.41 1.41" />
+            </svg>
+            <svg
+              class="icon icon--moon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </button>
+          <button
+            id="locate-btn"
+            class="icon-btn"
+            type="button"
+            aria-label="Use my current location"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M20 10c0 4.993-5.05 9.999-10 10-4.95-.001-10-5.007-10-10C.16 4.87 5.23 0 10 0c4.77 0 9.84 4.87 10 10Z"
+              />
+              <circle cx="10" cy="10" r="3" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="app">
+      <!-- Loading skeleton -->
+      <section
+        id="view-loading"
+        class="view view--loading"
+        role="status"
+        aria-live="polite"
+      >
+        <p class="sr-only">Loading weather data…</p>
+        <div class="hero card hero-skel">
+          <div class="hero-info">
+            <span class="skel skel--line w-40"></span>
+            <span class="skel skel--line w-56"></span>
+            <span class="skel skel--temp"></span>
+            <span class="skel skel--line w-32"></span>
+          </div>
+          <div class="hero-art"><span class="skel skel--art"></span></div>
+        </div>
+
+        <section class="details-grid" aria-label="Current conditions">
+          <article class="detail-card card detail-skel">
+            <span class="skel skel--icon"></span
+            ><span class="skel skel--line w-48"></span
+            ><span class="skel skel--value"></span>
+          </article>
+          <article class="detail-card card detail-skel">
+            <span class="skel skel--icon"></span
+            ><span class="skel skel--line w-40"></span
+            ><span class="skel skel--value"></span>
+          </article>
+          <article class="detail-card card detail-skel">
+            <span class="skel skel--icon"></span
+            ><span class="skel skel--line w-36"></span
+            ><span class="skel skel--value"></span>
+          </article>
+          <article class="detail-card card detail-skel">
+            <span class="skel skel--icon"></span
+            ><span class="skel skel--line w-48"></span
+            ><span class="skel skel--value"></span>
+          </article>
+          <article class="detail-card card detail-skel">
+            <span class="skel skel--icon"></span
+            ><span class="skel skel--line w-52"></span
+            ><span class="skel skel--value"></span>
+          </article>
+          <article class="detail-card card detail-skel">
+            <span class="skel skel--icon"></span
+            ><span class="skel skel--line w-36"></span
+            ><span class="skel skel--value"></span>
+          </article>
+        </section>
+
+        <section class="hourly-section">
+          <h2 class="section-title">
+            <span class="skel skel--line w-140"></span>
+          </h2>
+          <div class="hourly-scroll">
+            <div class="hourly-card card detail-skel">
+              <span class="skel skel--icon"></span
+              ><span class="skel skel--value"></span>
+            </div>
+            <div class="hourly-card card detail-skel">
+              <span class="skel skel--icon"></span
+              ><span class="skel skel--value"></span>
+            </div>
+            <div class="hourly-card card detail-skel">
+              <span class="skel skel--icon"></span
+              ><span class="skel skel--value"></span>
+            </div>
+            <div class="hourly-card card detail-skel">
+              <span class="skel skel--icon"></span
+              ><span class="skel skel--value"></span>
+            </div>
+            <div class="hourly-card card detail-skel">
+              <span class="skel skel--icon"></span
+              ><span class="skel skel--value"></span>
+            </div>
+            <div class="hourly-card card detail-skel">
+              <span class="skel skel--icon"></span
+              ><span class="skel skel--value"></span>
+            </div>
+            <div class="hourly-card card detail-skel">
+              <span class="skel skel--icon"></span
+              ><span class="skel skel--value"></span>
+            </div>
+            <div class="hourly-card card detail-skel">
+              <span class="skel skel--icon"></span
+              ><span class="skel skel--value"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="daily-section">
+          <h2 class="section-title">
+            <span class="skel skel--line w-160"></span>
+          </h2>
+          <ul class="daily-list">
+            <li class="daily-row card detail-skel">
+              <span class="skel skel--line w-80"></span
+              ><span class="skel skel--value"></span>
+            </li>
+            <li class="daily-row card detail-skel">
+              <span class="skel skel--line w-80"></span
+              ><span class="skel skel--value"></span>
+            </li>
+            <li class="daily-row card detail-skel">
+              <span class="skel skel--line w-80"></span
+              ><span class="skel skel--value"></span>
+            </li>
+            <li class="daily-row card detail-skel">
+              <span class="skel skel--line w-80"></span
+              ><span class="skel skel--value"></span>
+            </li>
+            <li class="daily-row card detail-skel">
+              <span class="skel skel--line w-80"></span
+              ><span class="skel skel--value"></span>
+            </li>
+          </ul>
+        </section>
+      </section>
+
+      <!-- Error state -->
+      <section id="view-error" class="view view--error" hidden>
+        <div class="error-card card">
+          <svg
+            class="error-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M17.5 19H4a3.5 3.5 0 1 1 0-7h11.5a5.5 5.5 0 1 1 0 11Z" />
+            <path d="M8 12h6" opacity=".6" />
+          </svg>
+          <h2 id="error-title">Something went wrong</h2>
+          <p id="error-message">We could not load the weather data.</p>
+          <button id="retry-btn" class="btn btn--primary" type="button">
+            Try again
+          </button>
+        </div>
+      </section>
+
+      <!-- Data view -->
+      <section id="view-data" class="view view--data" hidden>
+        <section class="hero card">
+          <div class="hero-info">
+            <p class="hero-location">
+              <span id="city-name"></span>
+              <span id="country-name" class="hero-country"></span>
+            </p>
+            <p class="hero-datetime" id="datetime-line"></p>
+
+            <div class="hero-temp-row">
+              <span class="hero-temp" id="temp-value"></span>
+              <div class="hero-side">
+                <p class="hero-condition" id="condition-text"></p>
+                <p class="hero-hl">
+                  High <b id="temp-high"></b>
+                  <span class="hl-sep">&middot;</span>
+                  Low <b id="temp-low"></b>
+                </p>
+              </div>
+            </div>
+
+            <ul class="hero-meta" aria-label="Additional current conditions">
+              <li>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M17.5 19H4a3.5 3.5 0 1 1 0-7h11.5a5.5 5.5 0 1 1 0 11Z"
+                  /></svg
+                ><span id="meta-clouds"></span>
+              </li>
+              <li>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12.8 19.6A2 2 0 1 0 14 16H2" />
+                  <path d="M17.5 8A2.5 2.5 0 1 0 19 5.5H2" />
+                  <path d="M9.8 4.4A2 2 0 1 1 11 8H2" /></svg
+                ><span id="meta-wind"></span>
+              </li>
+              <li>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M7 16.3c2.9-2.9 4.5-6.4 4.5-8.3a4.5 4.5 0 1 0-9 0c0 1.9 1.6 5.4 4.5 8.3Z"
+                  />
+                  <path
+                    d="M16 13.5c2-2 3-4.7 3-6a3 3 0 1 0-6 0c0 1.3 1 4 3 6Z"
+                  /></svg
+                ><span id="meta-humidity"></span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="hero-art" id="hero-art" aria-hidden="true"></div>
+        </section>
+
+        <section class="details-grid" aria-label="Current conditions">
+          <article class="detail-card card">
+            <div class="detail-head">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 5v9" />
+                <circle cx="12" cy="16.5" r="3.5" />
+              </svg>
+              <span class="detail-label">Feels like</span>
+            </div>
+            <p class="detail-value" id="val-feels"></p>
+            <p class="detail-sub" id="sub-feels"></p>
+          </article>
+
+          <article class="detail-card card">
+            <div class="detail-head">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M7 16.3c2.9-2.9 4.5-6.4 4.5-8.3a4.5 4.5 0 1 0-9 0c0 1.9 1.6 5.4 4.5 8.3Z"
+                />
+                <path d="M16 13.5c2-2 3-4.7 3-6a3 3 0 1 0-6 0c0 1.3 1 4 3 6Z" />
+              </svg>
+              <span class="detail-label">Humidity</span>
+            </div>
+            <p class="detail-value" id="val-humidity"></p>
+            <div class="meter">
+              <span class="meter-fill" id="meter-humidity"></span>
+            </div>
+          </article>
+
+          <article class="detail-card card">
+            <div class="detail-head">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12.8 19.6A2 2 0 1 0 14 16H2" />
+                <path d="M17.5 8A2.5 2.5 0 1 0 19 5.5H2" />
+                <path d="M9.8 4.4A2 2 0 1 1 11 8H2" />
+              </svg>
+              <span class="detail-label">Wind</span>
+            </div>
+            <p class="detail-value" id="val-wind"></p>
+            <p class="detail-sub" id="sub-wind"></p>
+          </article>
+
+          <article class="detail-card card">
+            <div class="detail-head">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <span class="detail-label">Visibility</span>
+            </div>
+            <p class="detail-value" id="val-visibility"></p>
+            <p class="detail-sub" id="sub-visibility"></p>
+          </article>
+
+          <article class="detail-card card">
+            <div class="detail-head">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m12 14 4-4" />
+                <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+              </svg>
+              <span class="detail-label">Pressure</span>
+            </div>
+            <p class="detail-value" id="val-pressure"></p>
+            <p class="detail-sub">Sea level</p>
+          </article>
+
+          <article class="detail-card card">
+            <div class="detail-head">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="3.5" />
+                <path d="M12 4V3" />
+                <path d="M12 21v-1" />
+                <path d="m6.05 7.95-.7-.7" />
+                <path d="m18.65 16.65.7.7" />
+                <path d="M4 12h1" />
+                <path d="M19 12h1" />
+                <path d="m7.95 18.05-.7.7" />
+                <path d="m16.65 7.35.7-.7" />
+              </svg>
+              <span class="detail-label">UV index</span>
+            </div>
+            <p class="detail-value" id="val-uv"></p>
+            <p class="detail-sub uv-level" id="sub-uv"></p>
+          </article>
+        </section>
+
+        <section class="hourly-section">
+          <h2 class="section-title">Hourly forecast</h2>
+          <div class="hourly-scroll" id="hourly-row"></div>
+        </section>
+
+        <section class="daily-section">
+          <h2 class="section-title">5-day forecast</h2>
+          <ul class="daily-list" id="daily-list"></ul>
+        </section>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        Weather data by Open-Meteo &middot; times shown in local time of the
+        selected location.
+      </p>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>
